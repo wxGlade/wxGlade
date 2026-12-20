@@ -1713,7 +1713,7 @@ class NameProperty(TextProperty):
 
 class InstanceClassPropertyD(TextProperty):
     deactivated = True
-    validation_re = re.compile(r'^[a-zA-Z_]+[\w:.0-9-]*$')
+    validation_re = re.compile(r'^[a-zA-Z_]+[\w:.0-9-\<\>]*$')
 
 
 class BaseClassesPropertyD(TextProperty):

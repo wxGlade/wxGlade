@@ -103,7 +103,8 @@ class EditBase(EventsMixin, edit_base.EditBase):
                                       "constructor will be used. You should probably not use this if \n"
                                       "overwrite existing sources is not set."),
                      "instance_class":("Instead of e.g. wx.TextCtrl you may specify a compatible class here,\n"
-                                "e.g. 'mycontrols.MyTextCtrl'.\n\n"
+                                "e.g. 'mycontrols.MyTextCtrl'.\n"
+                                "For C++ you may add templates, e.g. 'MySpin<int>'.\n\n"
                                 "You need to ensure that the class is available.\n"
                                 "Add required import code to 'Extra (import) code for this widget' on the Code tab."),
                      "extracode":"This code will be inserted at the beginning of the file.\n"
