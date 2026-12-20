@@ -290,6 +290,7 @@ class XRCCodeWriter(BaseLangCodeWriter, wcodegen.XRCMixin):
 
     tmpl_encoding = '<?xml version="1.0" encoding="%s"?>\n'
     tmpl_generated_by = '<!-- %(generated_by)s -->'
+    tmpl_license_line = '<!-- %(license_line)s -->\n'
 
     use_names_for_binding_events = False
 
