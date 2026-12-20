@@ -5,7 +5,7 @@ See wcodegen.taghandler for custom tag handler base classes.
 
 @copyright: 2002-2007 Alberto Griggio
 @copyright: 2016 Carsten Grohmann
-@copyright: 2016-2025 Dietmar Schwertberger
+@copyright: 2016-2027 Dietmar Schwertberger
 @license: MIT (see LICENSE.txt) - THIS PROGRAM COMES WITH NO WARRANTY
 """
 
@@ -153,6 +153,8 @@ class XmlParser(ContentHandler):
             use_gettext = config.default_use_gettext
         res['use_gettext'] = bool(use_gettext)
 
+        res['license_text'] = np.TextProperty._unescape( attrs.get('license_text') or "" )
+
         if attrs.get('use_new_namespace') == u'0' and attrs.get('language') == 'python':
             logging.warning( _('The loaded wxGlade designs are created to use the old Python import style '
                                '("from wxPython.wx import *)". The old import style is not supported anymore.') )
@@ -210,11 +212,12 @@ class XmlWidgetBuilder(XmlParser):
             p["indent_mode"].set( attrs['indent_symbol'] )
             p["indent_amount"].set( attrs['indent_amount'] )
             p["widget_names"].set( attrs['widget_names'] )
+            p["license_text"].set( attrs['license_text'] )
             p["for_version"].set( attrs['for_version'] )
 
             modified = ["encoding", "output_path", "class", "name", "multiple_files", "language", "top_window",
                         "use_gettext", "is_template", "overwrite", "mark_blocks",
-                        "indent_mode", "indent_amount", "widget_names", "for_version"]
+                        "indent_mode", "indent_amount", "widget_names", "license_text", "for_version"]
 
             source_extension = attrs['source_extension']
             if source_extension and source_extension[0] == '.':
