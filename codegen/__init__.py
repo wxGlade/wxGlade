@@ -389,7 +389,7 @@ class BaseLangCodeWriter(wcodegen.BaseCodeWriter):
         self.preview = preview
         self.have_extracode = False  # set to True if (extra) code for custom widget is added
 
-        self.license_text_lines = (app.license_text or "").split("\n")
+        self.license_text_lines = app.license_text and app.license_text.split("\n") or []
 
         # any of the following could return an error as string
         return self.init_lang(app) or self.check_values() or self.init_files(self.out_dir)
