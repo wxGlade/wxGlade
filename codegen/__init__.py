@@ -367,11 +367,13 @@ class BaseLangCodeWriter(wcodegen.BaseCodeWriter):
             self._overwrite = True
             self._mark_blocks = False
             self._use_gettext = False
+            self._type_hints = False
         else:
             self.multiple_files = app.multiple_files
             self._overwrite = app.overwrite
             self._mark_blocks = True if not self._overwrite else app.mark_blocks
             self._use_gettext = app.use_gettext
+            self._type_hints = app.type_hints
 
         if not preview:
             self.for_version = tuple([int(t) for t in app.for_version.split('.')[:2]])

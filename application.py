@@ -222,9 +222,11 @@ class Application(EditRoot):
                                  "language", "for_version", "overwrite", "mark_blocks",
                                  "output_path", "generate_code",
                   "Settings",    "indent_mode", "indent_amount", "widget_names", "source_extension", "header_extension",
+                                 "type_hints",
                   "Other",       "license_text"]
     _PROPERTY_LABELS = {"source_extension":     'C++ source file ext',
                         "header_extension":     'C++ header file ext',
+                        "type_hints":           "Python type hints",
                         "use_gettext":          "Enable gettext support",
                         "indent_mode":          "Indentation mode",
                         "multiple_files":       "Code Generation",
@@ -238,6 +240,7 @@ class Application(EditRoot):
                       "use_gettext":     "Enable internationalisation and localisation for the generated source files",
                       "header_extension":'for C++ only: extension of the header file',
                       "source_extension":'for C++ only: extension of the source file',
+                      "type_hints":      "Add type hints to event handlers",
                       'indent_amount':   'Number of spaces or tabs used for one indentation level.',
                       "top_window":      "This widget is used as top window in the wxApp start code",
                       "overwrite":"Keep user code in source files when generating code.\n"
@@ -289,6 +292,8 @@ class Application(EditRoot):
         # C++ file extension
         self.source_extension = np.TextProperty('cpp')
         self.header_extension = np.TextProperty('h')
+        # Python options
+        self.type_hints = np.CheckBoxProperty(False)
         # output path: file or directory, depening on 'multiple_files'
         output_path = config.default_output_path  if self.multiple_files else  config.default_output_file
         self.output_path = OutputPathProperty(output_path, style=wx.FD_SAVE|wx.FD_OVERWRITE_PROMPT)
