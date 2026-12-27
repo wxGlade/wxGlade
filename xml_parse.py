@@ -153,6 +153,12 @@ class XmlParser(ContentHandler):
             use_gettext = config.default_use_gettext
         res['use_gettext'] = bool(use_gettext)
 
+        try:
+            type_hints = int(attrs["type_hints"])
+        except (KeyError, ValueError):
+            type_hints = config.default_type_hints
+        res['type_hints'] = bool(type_hints)
+
         res['license_text'] = np.TextProperty._unescape( attrs.get('license_text') or "" )
 
         if attrs.get('use_new_namespace') == u'0' and attrs.get('language') == 'python':
@@ -213,11 +219,12 @@ class XmlWidgetBuilder(XmlParser):
             p["indent_amount"].set( attrs['indent_amount'] )
             p["widget_names"].set( attrs['widget_names'] )
             p["license_text"].set( attrs['license_text'] )
+            p["type_hints"].set( attrs['type_hints'] )
             p["for_version"].set( attrs['for_version'] )
 
             modified = ["encoding", "output_path", "class", "name", "multiple_files", "language", "top_window",
                         "use_gettext", "is_template", "overwrite", "mark_blocks",
-                        "indent_mode", "indent_amount", "widget_names", "license_text", "for_version"]
+                        "indent_mode", "indent_amount", "widget_names", "license_text", "type_hints", "for_version"]
 
             source_extension = attrs['source_extension']
             if source_extension and source_extension[0] == '.':

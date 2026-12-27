@@ -397,6 +397,9 @@ class Application(EditRoot):
         new_name = "%s.%s" % (base, common.code_writers[language].default_extensions[0])
         self.properties["output_path"].set(new_name)
 
+        blocked = self.language!="python"
+        self.properties["type_hints"].set_blocked(blocked)
+
         blocked = self.language!="C++"
         self.properties["source_extension"].set_blocked(blocked)
         self.properties["header_extension"].set_blocked(blocked)
