@@ -45,10 +45,11 @@ class TestGui(WXGladeGUITest):
         'Test GUI code generation using "AllWidgets_30"'
         self.load_and_generate('AllWidgets_30', ['lisp'])
 
-        # test Python and C++ with "widget_names"
+        # test Python and C++ with "widget_names"; Python also with "type_hints"
         app = common.root
         app.properties["widget_names"].set(True)
         app.properties["use_gettext"].set(False)
+        app.properties["type_hints"].set(True)
 
         # Python
         app.properties["language"].set("python")
