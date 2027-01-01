@@ -260,6 +260,115 @@ class TestCodeGen(WXGladeCLITest):
                 '%s: Unexpected result for line "%s":\n   got: "%s"\nexpect: "%s"' % (lang, line, result.groups(), expected)
                 )
 
+    def test_RubySourceFileContent_regexp(self):
+        "Test the regular expressions used in codegen.ruby_codegen.SourceFileContent"
+        import codegen.ruby_codegen
+        source = codegen.ruby_codegen.SourceFileContent
+        for regexp, line, expected in [
+            (source.rec_block_start, '# begin wxGlade: extracode',                    ('', None, 'extracode')),
+            (source.rec_block_start, '#begin wxGlade: dependencies',                  ('', None, 'dependencies')),
+            (source.rec_block_start, '    # begin wxGlade: RbOgg1_MyDialog.initialize', ('    ', 'RbOgg1_MyDialog', 'initialize')),
+            (source.rec_class_decl,  'class MyFrame < Wx::Frame',                     ('MyFrame',)),
+            (source.rec_class_decl,  '  class UI::MyFrame < Wx::Frame  # comment',    ('MyFrame',)),
+            (source.rec_class_decl,  'class MyFrame',                                 ('MyFrame',)),
+            (source.rec_class_end,   '    # end of class MyFrame',                    ('MyFrame',)),
+            (source.rec_event_handler, '    def on_x(event)  # wxGlade: MyFrame.<event_handler>', ('on_x', 'MyFrame')),
+            ]:
+            result = regexp.match(line)
+            self.assertTrue( result, 'Ruby: Line "%s" does not fit pattern!' % line )
+            self.assertEqual( result.groups(), expected )
+        for line in ('class << self', '# class MyFrame < Wx::Frame', 'classes = MyFrame'):
+            self.assertFalse( source.rec_class_decl.match(line), 'Ruby: Line "%s" is not a class declaration!' % line )
+
+    def test_Ruby_names(self):
+        "Test formatting of constant, class, method, and variable names and of IDs"
+        codegen = common.code_writers['ruby']
+        for name, expected in [
+            ('wxID_OK',               'Wx::ID_OK'),
+            ('wxFrame',               'Wx::Frame'),
+            ('wxDefaultSize',         'Wx::DEFAULT_SIZE'),
+            ('wxNullBitmap',          'Wx::NULL_BITMAP'),
+            ('wxGrid',                'Wx::GRID::Grid'),
+            ('wxPropertyGridManager', 'Wx::PG::PropertyGridManager'),
+            ('wxPG_AUTO_SORT',        'Wx::PG::PG_AUTO_SORT'),
+            ('MY_ID',                 'MY_ID'),
+            ]:
+            self.assertEqual( codegen.cn(name), expected )
+            self.assertEqual( codegen.cn(expected), expected )  # don't format twice
+
+        for name, expected in [
+            ('MyFrame',          'MyFrame'),
+            ('wxMyFrame',        'WxMyFrame'),
+            ('ui.myFrame',       'MyFrame'),
+            ('wx::UI::Report',   'Wx_UI_Report'),
+            ('Wx::GRID::Grid',   'Wx::GRID::Grid'),
+            ]:
+            self.assertEqual( codegen.cn_class(name), expected )
+            self.assertEqual( codegen.cn_class(expected), expected )
+
+        for name, expected in [
+            ('SetToolTip',       'set_tool_tip'),
+            ('SetMinSize',       'set_min_size'),
+            ('Set3StateValue',   'set3state_value'),
+            ('SetHTMLText',      'set_html_text'),
+            ]:
+            self.assertEqual( codegen.ruby_method(name), expected )
+
+        for name, expected in [('sizer_1','sizer_1'), ('Sizer_1','@Sizer_1'), ('end','@end')]:
+            self.assertEqual( codegen.ruby_local(name), expected )
+
+        define = 'Object.const_set(:%s, %s) unless Object.const_defined?(:%s)\n'
+        for id_, expected in [
+            ('wxID_ANY',   ('', 'Wx::ID_ANY')),
+            ('=wxID_ANY',  ('', 'Wx::ID_ANY')),
+            ('',           ('', 'Wx::ID_ANY')),
+            ('1000',       ('', '1000')),
+            ('MY_ID',      ('', 'MY_ID')),
+            ('myid=1',     (define%('Myid', '1', 'Myid'), 'Myid')),
+            ('MY_ID=?',    (define%('MY_ID', 'Wx::Window.new_control_id', 'MY_ID'), 'MY_ID')),
+            ('self.myid=1',('@myid = 1\n', '@myid')),
+            ]:
+            self.assertEqual( codegen.generate_code_id(None, id_), expected )
+
+    def test_Ruby_strings(self):
+        "Test string quotation; interpolation like #{...} needs to be avoided"
+        codegen = common.code_writers['ruby']
+        euro = b'\xe2\x82\xac #{x}'.decode("UTF8")
+        codegen._use_gettext = True
+        codegen.app_encoding = "UTF-8"
+        self.assertEqual( codegen.quote_str(euro), b'_("\xe2\x82\xac \\#{x}")'.decode("UTF8") )
+        self.assertEqual( codegen.quote_str(euro, translate=False), b'"\xe2\x82\xac \\#{x}"'.decode("UTF8") )
+        codegen.app_encoding = "ISO-8859-15"
+        self.assertEqual( codegen.quote_str(euro), r'_("\u{20ac} \#{x}")' )
+        codegen._use_gettext = False
+        for s, expected in [
+            (None,             '""'),
+            ('',               '""'),
+            ('double quote "', r'"double quote \""'),
+            ('newline \n',     r'"newline \n"'),
+            (r'backslash \n',  r'"backslash \\n"'),
+            ('#1 #tag',       '"#1 #tag"'),
+            ('#$x #@y',        r'"\#$x \#@y"'),
+            ]:
+            self.assertEqual( codegen.quote_str(s), expected )
+        self.assertEqual( codegen.quote_path(r'C:\Temp\#{x}.png'), r'"C:\\Temp\\\#{x}.png"' )
+
+    def test_Ruby_event_binding(self):
+        "Test event binding for events with and without ID and for renamed events"
+        bind = common.code_writers['ruby'].generate_code_bind
+        for obj, event, handler, expected in [
+            ('@button', 'EVT_BUTTON',    'on_x', 'evt_button(@button, :on_x)\n'),
+            ('self',    'EVT_BUTTON',    'on_x', 'evt_button(Wx::ID_ANY, :on_x)\n'),
+            ('self',    'EVT_CLOSE',     'on_x', 'evt_close(:on_x)\n'),
+            ('@button', 'EVT_LEFT_DOWN', 'on_x', '@button.evt_left_down(method(:on_x))\n'),
+            ('@button', 'EVT_BUTTON',    'lambda { |event| x }',   'evt_button(@button, lambda { |event| x })\n'),
+            ('@button', 'EVT_BUTTON',    'Wx.get_app.method(:x)',  'evt_button(@button, Wx.get_app.method(:x))\n'),
+            ('@grid',   'EVT_GRID_CMD_SELECT_CELL',  'on_x', '@grid.evt_grid_select_cell(method(:on_x))\n'),
+            ('@search', 'EVT_SEARCHCTRL_CANCEL_BTN', 'on_x', 'evt_search_cancel(@search, :on_x)\n'),
+            ]:
+            self.assertEqual( bind(obj, event, handler), expected )
+        self.assertTrue( bind('@button', 'EVT_BUTTON', 'lambda evt: x()').startswith("# WARNING") )
+
     def test_content_notfound(self):
         """\
         Test replacement of not found blocks with a warning message

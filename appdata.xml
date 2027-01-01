@@ -17,8 +17,8 @@
             coded graphical user interfaces.
         </p>
         <p>
-            wxGlade is able to generate source code for Python, Perl, Lisp,
-            C++ and XRC based on the designed GUI.
+            wxGlade is able to generate source code for Python, Perl, Ruby,
+            Lisp, C++ and XRC based on the designed GUI.
         </p>
         <p>With wxGlade you can:</p>
         <ul>

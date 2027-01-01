@@ -15,7 +15,7 @@ Introduction
 ------------
 
 wxGlade is a GUI builder for wxWidgets/wxPython.
-It can create Python, C++, Perl, Lisp and XRC output.
+It can create Python, C++, Perl, Ruby, Lisp and XRC output.
 
 
 Requirements

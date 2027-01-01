@@ -969,8 +969,12 @@ class BaseLangCodeWriter(wcodegen.BaseCodeWriter):
 
         face = '"%s"' % face.replace('"', r'\"')
         stmt = tmpl % { 'objname':objname, 'cnfont':cnfont, 'face':face, 'family':self.cn(family), 'size':size,
-                        'style':self.cn(style), 'underlined': underlined, 'weight':self.cn(weight) }
+                        'style':self.cn(style), 'underlined': self._format_bool(underlined), 'weight':self.cn(weight) }
         return stmt
+
+    def _format_bool(self, value):
+        "Format a boolean argument; to be overwritten for languages where 0 is not false"
+        return value
 
     def generate_code_foreground(self, obj):
         "Returns the code fragment that sets the foreground colour of the given object; see: _get_colour()"

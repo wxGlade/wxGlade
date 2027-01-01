@@ -81,8 +81,8 @@ description = 'GUI designer written in Python with the popular GUI toolkit wxPyt
 long_description = """\
 wxGlade is a GUI designer written in Python with the popular GUI toolkit
 wxPython, that helps you create wxWidgets/wxPython user interfaces. At
-the moment it can generate Python, C++, Perl, Lisp and XRC (wxWidgets'
-XML resources) code."""
+the moment it can generate Python, C++, Perl, Ruby, Lisp and XRC
+(wxWidgets' XML resources) code."""
 
 text_files = ['CONTRIBUTING.txt', 'CREDITS.txt',
               'LICENSE.txt', 'NEWS.txt', 'README.txt', 'docs/Todo.txt',]

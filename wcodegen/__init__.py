@@ -11,7 +11,7 @@ from __future__ import absolute_import
 import common, config, misc, compat
 import new_properties as np
 
-import copy, logging, os.path
+import copy, logging, os.path, re
 from gui_mixins import StylesMixin
 
 
@@ -257,6 +257,64 @@ class PythonMixin(BaseLanguageMixin):
             klass = self.get_class(klass)
         klass = klass.replace('::', '_')
         return klass
+
+
+
+class RubyMixin(BaseLanguageMixin):
+    """Ruby specific but generic settings and functions; the generated code is for wxRuby3
+
+    _ruby_classes: classes that are not in the main module Wx
+    _ruby_keywords: reserved words that can't be used as names for local variables"""
+    comment_sign = '#'
+    default_extensions = ['rb', 'rbw']
+    format_flags = True
+    language = 'ruby'
+    lang_prefix = 'ruby'
+    scope_sep = '.'
+    tmpl_flag_join = ' | '
+
+    _ruby_classes = {'wxGrid': 'Wx::GRID::Grid',
+                     'wxPropertyGrid': 'Wx::PG::PropertyGrid',
+                     'wxPropertyGridManager': 'Wx::PG::PropertyGridManager'}
+
+    _ruby_keywords = {'alias', 'and', 'begin', 'break', 'case', 'class', 'def', 'defined', 'do', 'else', 'elsif', 'end',
+                      'ensure', 'false', 'for', 'if', 'in', 'module', 'next', 'nil', 'not', 'or', 'redo', 'rescue',
+                      'retry', 'return', 'self', 'super', 'then', 'true', 'undef', 'unless', 'until', 'when', 'while',
+                      'yield'}
+
+    def cn(self, name):
+        # already formatted items like 'Wx::ID_ANY' do not start with 'wx' or 'EVT_' and will not be processed again
+        if name=='wxNewId()': return 'Wx::Window.new_control_id'
+        if name in self._ruby_classes: return self._ruby_classes[name]
+        if name.startswith('wx'):
+            name = name[2:]
+            if re.match('(Null|Default)[A-Z]', name):  # e.g. wxDefaultPosition -> Wx::DEFAULT_POSITION
+                name = self.ruby_method(name).upper()
+            if name.startswith('PG_'): return 'Wx::PG::' + name
+            return 'Wx::' + name
+        if name.startswith('EVT_'): return 'Wx::' + name
+        return name
+
+    def cn_class(self, klass):
+        "Ruby class names are constants, i.e. they need to start with an upper case letter"
+        if not klass or klass.startswith('Wx::'):
+            return klass
+        klass = self.get_class(klass).replace('::', '_').lstrip('_')
+        return klass[:1].upper() + klass[1:]
+
+    def ruby_method(self, name):
+        "Convert method name from CamelCase the same way as wxRuby3 does, e.g. 'SetToolTip' -> 'set_tool_tip'"
+        name = re.sub('([A-Z]+)([A-Z][a-z])', r'\1_\2', name)
+        name = re.sub('([a-z])([A-Z])', r'\1_\2', name)
+        return name.lower()
+
+    def ruby_local(self, name):
+        """Return name for a local variable.
+        Names starting with an upper case letter would be constants, which can't be assigned inside of a method.
+        These and reserved words are valid as names of instance variables, though."""
+        if name[:1].isupper() or name in self._ruby_keywords:
+            return '@%s' % name
+        return name
 
 
 
@@ -999,6 +1057,52 @@ class PythonWidgetCodeWriter(PythonMixin, BaseWidgetWriter):
             self.tmpl_dict['name'] = obj.name
 
         return
+
+
+
+class RubyWidgetCodeWriter(RubyMixin, BaseWidgetWriter):
+    "Base class for all Ruby widget code writer classes"
+    tmpl_inline_artprovider = 'Wx::ArtProvider.get_bitmap(%(art_id)s, %(art_client)s, %(size)s)'
+    tmpl_inline_bitmap      = '%(name)s.new(%(bitmap)s, %(bitmap_type)s)'
+    tmpl_inline_emptybitmap = 'Wx::Bitmap.new(%(width)s, %(height)s)'
+    tmpl2_bitmap_property   = '%%(name)s.SetBitmap%s(%%(%s)s)\n'  # the method name is converted in _prepare_bitmaps
+    tmpl2_bitmap_property_with_dir = '%%(name)s.SetBitmap%s(%%(%s)s, %s)\n'
+
+    tmpl_flags       = ', style: %s'
+    tmpl_selection   = '%(name)s.set_selection(%(selection)s)\n'
+    tmpl_setvalue    = '%(name)s.set_value(true)\n'  # only used for boolean values; 0 is not false in Ruby
+    tmpl_SetBestSize = '%(name)s.set_size(%(name)s.get_best_size)\n'
+    tmpl_setdefault  = '%(name)s.set_default\n'
+    tmpl_inline_wxSize = 'Wx::Size.new(%(width)s, %(height)s)'
+
+    def format_parent_access(self, widget):
+        parent = widget.get_parent_window2(self.codegen)
+        if not parent: return None
+        if parent.IS_SIZER: return '%s.get_static_box' % self.format_widget_access(parent)
+        if parent.IS_CLASS: return 'self'
+        return '@%s' % parent.name
+
+    def _prepare_tmpl_content(self, obj):
+        BaseWidgetWriter._prepare_tmpl_content(self, obj)
+
+        # Toplevel widgets like wxFrame or wxDialog don't have a parent object.
+        # The parent object is optional for MenuBar and ToolBar widgets.
+        parent = self.format_parent_access(obj)
+        if not parent:
+            # this breaks the generated code
+            parent = 'Do not use the "parent" substitution in code templates for toplevel windows'
+        self.tmpl_dict['parent'] = parent
+        self.tmpl_dict['name'] = self.codegen._format_classattr(obj)
+
+        if self.tmpl_dict['name_arg']:
+            self.tmpl_dict['name_arg'] = ', name: %s' % self.codegen.quote_str(obj.name, translate=False)
+
+    def _prepare_bitmaps(self, obj):
+        BaseWidgetWriter._prepare_bitmaps(self, obj)
+        def convert(match):
+            # with classic wxPython, the base class uses the old name 'Selected'
+            return self.ruby_method( match.group(0).replace('Selected', 'Pressed') )
+        self.tmpl_props = [re.sub(r'SetBitmap\w*', convert, line, count=1) for line in self.tmpl_props]
 
 
 

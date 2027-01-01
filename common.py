@@ -174,7 +174,7 @@ def load_widgets():
     # load (remaining) widget code generators
     # Python, C++ and XRC are often loaded via plugins.load_widgets_from_dir() above
     for path in [config.widgets_path, config.preferences.local_widget_path]:
-        for lang in ['perl', 'lisp']:
+        for lang in ['perl', 'ruby', 'lisp']:
             if lang not in code_writers:
                 continue
             codegen_name = '%s_codegen' % code_writers[lang].lang_prefix

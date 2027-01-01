@@ -32,7 +32,7 @@ class TestBugs(WXGladeGUITest):
         (and not overwritten) and those files contains non-ASCII characters."""
 
         for fn in ("bug167","bug167_utf8"):
-            for ext in (".cpp", ".h", ".lisp", ".pl", ".py", ".xrc"):
+            for ext in (".cpp", ".h", ".lisp", ".pl", ".py", ".rb", ".xrc"):
                 source = self._get_casefile_path(fn+ext)
                 target = self._get_outputfile_path(fn+ext)
                 if os.path.exists(source):
@@ -103,7 +103,7 @@ class TestBugs(WXGladeGUITest):
     def test_issue385(self):
         "generate code, add grid, generate code with 'keep user code', check whether imports are added"""
         self.load_and_generate('Issue385_step_1', test_GUI=False, preview=False)  # w/o grid and 'keep user code'
-        for ext in ("py","cpp","pl","lisp","h"):
+        for ext in ("py","cpp","pl","rb","lisp","h"):
             src = self._get_outputfile_path('Issue385_step_1.%s'%ext)
             dst = self._get_outputfile_path('Issue385_step_2.%s'%ext)
             if ext=="py" and not os.path.exists(src):

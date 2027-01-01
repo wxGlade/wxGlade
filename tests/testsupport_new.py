@@ -40,6 +40,7 @@ class WXGladeBaseTest(unittest.TestCase):
     # Language specific constants for file names: language, file prefix, file extensions
     language_constants = [("python","Py", ".py", ".py"),("perl","Pl", ".pl", ".pm"),
                           ("C++","CPP", ".cpp", ".cpp"),("XRC","xrc", ".xrc",".xrc"),
+                          ("ruby","Rb", ".rb", ".rb"),
                           ("lisp","Lisp", ".lisp",".lisp")]  # keep Lisp at end as only 2.8 is supported
 
     @classmethod

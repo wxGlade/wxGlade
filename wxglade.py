@@ -79,7 +79,7 @@ import common, config, compat, log
 def parse_command_line():
     "Parse command line"
     # list of all available languages; don't load code generators at this point!!
-    languages = ['C++', 'XRC', 'lisp', 'perl', 'python']
+    languages = ['C++', 'XRC', 'lisp', 'perl', 'python', 'ruby']
 
     # inject
     optparse.OptionParser.format_description = lambda self, formatter: self.description

@@ -351,6 +351,17 @@ class TestGui(WXGladeGUITest):
     def test_all_Tool_Menu_EventBinding(self):
         self.load_and_generate('Tool_Menu_EventBinding', excluded=["lisp"], test_GUI=False)
 
+    def test_Ruby_names(self):
+        "Test Ruby names, IDs, strings, event handlers and sub menus; generate twice to check that nothing is doubled"
+        filename = self._get_outputfile_path('RbNames.rb')
+        if os.path.exists(filename): os.remove(filename)
+        self.load_and_generate('RbNames', included=["ruby"], test_GUI=False, preview=False)
+        self.load_and_generate('RbNames', included=["ruby"], test_GUI=False, preview=False)
+
+    def test_Ruby_lambda_handlers(self):
+        "Python lambda handlers can't be used for Ruby; a comment is written instead"
+        self.load_and_generate('MenuHandlers_Lambda', included=["ruby"], test_GUI=False)
+
     def test_OutputFileAndDirectory(self):
         "Test check for output file and directory"
         infilename = self._get_casefile_path('Python_Preferences.wxg')
