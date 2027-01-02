@@ -32,16 +32,12 @@ class CppRadioButtonGenerator(wcodegen.CppWidgetCodeWriter):
 def xrc_code_generator(obj):
     xrcgen = common.code_writers['XRC']
 
-    class XrcCodeGenerator(xrcgen.DefaultXrcObject):
-        def write(self, *args, **kwds):
-            try:
-                self.properties['value'] = self.properties['clicked']
-                del self.properties['clicked']
-            except KeyError:
-                pass
-            xrcgen.DefaultXrcObject.write(self, *args, **kwds)
+    class RadioButtonXrcObject(xrcgen.DefaultXrcObject):
+        def write_property(self, name, val, output, tabs):
+            if name == 'clicked': name = 'value'  # the name that the wxRadioButton XRC handler reads
+            xrcgen.DefaultXrcObject.write_property(self, name, val, output, tabs)
 
-    return XrcCodeGenerator(obj)
+    return RadioButtonXrcObject(obj)
 
 
 def initialize():

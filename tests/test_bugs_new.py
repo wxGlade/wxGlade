@@ -127,6 +127,10 @@ class TestBugs(WXGladeGUITest):
         self.load_and_generate('ToggleButton_Clicked', included=("python", "perl", "lisp", "C++", "XRC"),
                                test_GUI=False, preview=False)
 
+    def test_radio_button_clicked_xrc(self):
+        """Test that the "Clicked" state of a radio button is written to XRC as <value>"""
+        self.load_and_generate('RadioButton_Clicked', included=("XRC",), test_GUI=False, preview=False)
+
 
 if __name__ == '__main__':
     unittest.main(exit=False)
