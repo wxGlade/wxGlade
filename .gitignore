@@ -37,3 +37,6 @@ docs/html/_sources/*.*
 /tests/test_cli_27.py
 /tests/test_gui_new_310-64.py
 /python/*
+
+# Wing private task files (not committed)
+.TASKS/
