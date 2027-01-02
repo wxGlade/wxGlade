@@ -227,7 +227,9 @@ require_relative '%(top_win_module)s'\n\n"""
             # instantiate application class or use Wx::App directly
             ret.append( 'if __FILE__ == $0' )
             if self._use_gettext:
-                ret.append( '%(tab)sbindtextdomain("%(textdomain)s") # replace with the appropriate catalog name\n' )
+                # wxRuby3 requires UTF-8; by default, translations would be returned in the encoding of the locale
+                ret.append( '%(tab)sbindtextdomain("%(textdomain)s", output_charset: "UTF-8") '
+                            '# replace with the appropriate catalog name\n' )
             if klass:
                 ret.append( '%(tab)s%(app_variable)s = %(klass)s.new' )
                 ret.append( '%(tab)s%(app_variable)s.run' )

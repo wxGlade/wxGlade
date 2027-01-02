@@ -73,7 +73,7 @@ class MyApp < Wx::App
 end
 
 if __FILE__ == $0
-    bindtextdomain("app") # replace with the appropriate catalog name
+    bindtextdomain("app", output_charset: "UTF-8") # replace with the appropriate catalog name
 
     app = MyApp.new
     app.run

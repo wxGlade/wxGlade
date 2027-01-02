@@ -353,6 +353,23 @@ class TestCodeGen(WXGladeCLITest):
             self.assertEqual( codegen.quote_str(s), expected )
         self.assertEqual( codegen.quote_path(r'C:\Temp\#{x}.png'), r'"C:\\Temp\\\#{x}.png"' )
 
+    def test_Ruby_gettext_charset(self):
+        "wxRuby3 requires UTF-8, so the translations must not be returned in the encoding of the locale"
+        codegen = common.code_writers['ruby']
+
+        class App(object):
+            klass = None
+        class TopWindow(object):
+            WX_CLASS = "wxFrame"
+
+        codegen.app_name = "app"
+        bind = '%(tab)sbindtextdomain("%(textdomain)s", output_charset: "UTF-8") #'
+        for App.klass in (None, "MyApp"):
+            codegen._use_gettext = True
+            self.assertIn( bind, codegen._get_app_template(App, TopWindow) )
+            codegen._use_gettext = False
+            self.assertNotIn( 'bindtextdomain', codegen._get_app_template(App, TopWindow) )
+
     def test_Ruby_event_binding(self):
         "Test event binding for events with and without ID and for renamed events"
         bind = common.code_writers['ruby'].generate_code_bind

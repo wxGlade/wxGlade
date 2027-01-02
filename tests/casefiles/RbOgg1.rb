@@ -137,7 +137,7 @@ class RbOgg1_MyDialog < Wx::Dialog
 end
 
 if __FILE__ == $0
-    bindtextdomain("RbOgg1_app") # replace with the appropriate catalog name
+    bindtextdomain("RbOgg1_app", output_charset: "UTF-8") # replace with the appropriate catalog name
 
     Wx::App.run do
         @Mp3_To_Ogg = RbOgg1_MyDialog.new(nil, Wx::ID_ANY, "")

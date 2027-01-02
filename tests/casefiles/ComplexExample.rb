@@ -235,7 +235,7 @@ class MyFrameGrid < Wx::Frame
 end
 
 if __FILE__ == $0
-    bindtextdomain("ComplexExampleApp") # replace with the appropriate catalog name
+    bindtextdomain("ComplexExampleApp", output_charset: "UTF-8") # replace with the appropriate catalog name
 
     Wx::App.run do
         @FrameGrid = MyFrameGrid.new(nil, Wx::ID_ANY, "")

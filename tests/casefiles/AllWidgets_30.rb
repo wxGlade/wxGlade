@@ -633,7 +633,7 @@ class All_Widgets_Frame < Wx::Frame
 end
 
 if __FILE__ == $0
-    bindtextdomain("AllWidgets30App") # replace with the appropriate catalog name
+    bindtextdomain("AllWidgets30App", output_charset: "UTF-8") # replace with the appropriate catalog name
 
     Wx::App.run do
         @All_Widgets = All_Widgets_Frame.new(nil, Wx::ID_ANY, "")
