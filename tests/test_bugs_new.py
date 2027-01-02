@@ -121,6 +121,12 @@ class TestBugs(WXGladeGUITest):
         """Test issue #590 - children of static box sizer"""
         self.load_and_generate('Issue590_ChildrenOfStaticBoxSizer', test_GUI=False)
 
+    def test_toggle_button_clicked(self):
+        """Test that the "Clicked" state of a toggle button is written for the pressed button only,
+        as SetValue(1) or for XRC as <checked>"""
+        self.load_and_generate('ToggleButton_Clicked', included=("python", "perl", "lisp", "C++", "XRC"),
+                               test_GUI=False, preview=False)
+
 
 if __name__ == '__main__':
     unittest.main(exit=False)

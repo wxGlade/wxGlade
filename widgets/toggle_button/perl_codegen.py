@@ -12,7 +12,10 @@ import wcodegen
 
 class PerlToggleButtonGenerator(wcodegen.PerlWidgetCodeWriter):
     tmpl = '%(name)s = %(klass)s->new(%(parent)s, %(id)s, %(label)s%(style)s);\n'
-    has_setvalue = True
+
+    def _prepare_tmpl_content(self, obj):
+        wcodegen.PerlWidgetCodeWriter._prepare_tmpl_content(self, obj)
+        self.has_setvalue1 = bool(obj.value)
 
 
 def initialize():
