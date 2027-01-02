@@ -525,6 +525,10 @@ class Application(EditRoot):
         self.properties_changed(None)
 
     def generate_code(self, preview=False, out_path=None, widget=None):
+        """Generate code for the project or, if preview is True, for the preview of widget.
+
+        For preview or without GUI, the code writer is returned on success.
+        Handled errors are reported to the user or logged and None is returned."""
         np.flush_current_property()
         if out_path is None:
             out_path = os.path.expanduser(self.output_path.strip())
@@ -563,7 +567,11 @@ class Application(EditRoot):
             writer.generate_code(self, widget)
             writer.finalize()
         except EnvironmentError as inst:
-            bugdialog.ShowEnvironmentError(_('An IO related error has occurred:'), inst)
+            msg = _('An IO related error has occurred:')
+            if config.use_gui:
+                bugdialog.ShowEnvironmentError(msg, inst)
+            else:
+                misc.error_message( "%s\n%s"%(msg, inst) )
             return
         except UnicodeEncodeError as inst:
             msg = _("Could not convert generated source code to encoding %s.\n"
@@ -574,7 +582,8 @@ class Application(EditRoot):
             return
         except Exception as inst:
             # unexpected / internal error
-            if config.testing or config.debugging: raise
+            # without GUI, the caller will log it: see wxglade.command_line_code_generation
+            if config.testing or config.debugging or not config.use_gui: raise
             bugdialog.Show(_('Generate Code'), inst)
             return
         finally:

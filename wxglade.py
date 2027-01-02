@@ -304,7 +304,7 @@ def command_line_code_generation(filename, language, out_path=None):
         if language not in common.code_writers:
             raise ValueError('Code writer for "%s" is not available.'%language)
         common.root.properties["language"].set(language)
-        common.root.generate_code(out_path=out_path)
+        writer = common.root.generate_code(out_path=out_path)
     #except errors.WxgBaseException as inst:
         #if config.debugging: raise
         #logging.error(inst)
@@ -316,7 +316,8 @@ def command_line_code_generation(filename, language, out_path=None):
         logging.exception(_('Internal Error'))
         sys.exit(1)
     if not config.testing:
-        sys.exit(0)
+        # without a writer, generate_code has failed and the error has been logged already
+        sys.exit(1 if writer is None else 0)
 
 
 def init_stage1(options):
