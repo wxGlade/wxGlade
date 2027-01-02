@@ -547,8 +547,7 @@ class MenuHandler(BaseXmlBuilderTagHandler):
             cm = self.curr_menu[-1]
             cm[0].children.append(node)
             node.parent = cm[0]
-            menu = wx.Menu()
-            self.curr_menu.append( (node, menu) )
+            self.curr_menu.append( (node,) )
         elif name == 'item':
             self.curr_item = MenuTree.Node()
         else:
