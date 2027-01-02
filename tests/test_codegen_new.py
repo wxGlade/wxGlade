@@ -25,6 +25,8 @@ class MockCodeObject(object):
     in_windows = False
     name = ''
     klass = ''
+    def check_prop_truth(self, name):
+        return bool(getattr(self, name, False))
 
 
 class MockSourceFileContent(object):
@@ -98,7 +100,7 @@ class TestCodeGen(WXGladeCLITest):
             ['myid', '', 'myid'],                              # id => "myid" (global value and not a class member)
             ['myid = 1', 'global myid; myid = 1\n', 'myid'],   # id => "myid=1" (declare new global variable and store value)
             ]:
-            obj.properties['id'] = test_id
+            obj.window_id = obj.properties['id'] = test_id
             act_decl, act_value = gen_id(obj)
             self.assertTrue(
                 (act_decl, act_value) == (target_decl, target_value),
@@ -125,11 +127,10 @@ class TestCodeGen(WXGladeCLITest):
             ['myid=?', 'myid = wxID_HIGHEST + 1000', 'myid'],  # id => "myid=?"
             ['myid2=?', 'myid2 = wxID_HIGHEST + 1001', 'myid2'],  # id => "myid2=?"
             ]:
-            obj.properties['id'] = test_id
+            obj.window_id = obj.properties['id'] = test_id
             act_decl, act_value = gen_id(obj)
-            self.assertTrue( (act_decl, act_value) == (target_decl, target_value),
-                              """For C++ expected "('%s', '%s')" got "('%s', '%s')"!""" % \
-                             (target_decl, target_value, act_decl, act_value) )
+            msg = """For C++ expected "('%s', '%s')" got "('%s', '%s')"!"""%(target_decl, target_value, act_decl, act_value)
+            self.assertTrue( (act_decl, act_value) == (target_decl, target_value), msg)
         for test_id, target_decl, target_value in [
             ['wxID_ANY', '', 'wxID_ANY'],                      # id => "wxID_ANY"
             ['=wxID_ANY', '', 'wxID_ANY'],                     # id => "=wxID_ANY" (ugly!)
@@ -156,7 +157,7 @@ class TestCodeGen(WXGladeCLITest):
             ['myid=1', 'use constant myid => 1;\n', 'myid'],   # id => "myid=1"
             ['myid=?', 'use constant myid => %s;\n' % cn('wxNewId()') , 'myid'],  # id => "myid=?"
             ]:
-            obj.properties['id'] = test_id
+            obj.window_id = obj.properties['id'] = test_id
             act_decl, act_value = gen_id(obj)
             self.assertTrue(
                 (act_decl, act_value) == (target_decl, target_value),
@@ -181,7 +182,7 @@ class TestCodeGen(WXGladeCLITest):
             ['myid=1', 'global myid; myid = 1\n', 'myid'],  # id => "myid=1"
             ['myid=?', 'global myid; myid = %s\n' % cn('wxNewId()') , 'myid'],  # id => "myid=?"
             ]:
-            obj.properties['id'] = test_id
+            obj.window_id = obj.properties['id'] = test_id
             act_decl, act_value = gen_id(obj)
             self.assertTrue(
                 (act_decl, act_value) == (target_decl, target_value),
@@ -303,6 +304,7 @@ class TestCodeGen(WXGladeCLITest):
 
             self.assertTrue( result == expected,
                        'Unexpected result for pattern "%s":\n   got: "%s"\nexpect: "%s"' % (pattern, result, expected) )
+
     @unittest.skip("XXX")
     def test_add_app(self):
         """\
@@ -636,9 +638,11 @@ class TestCodeGen(WXGladeCLITest):
                 obj = MockCodeObject()
                 obj.name = name
                 if name == '20, 30':
-                    obj.klass = 'spacer'
+                    obj.WX_CLASS = 'spacer'
+                    obj.IS_NAMED = False
                 else:
-                    obj.klass = 'wxButton'
+                    obj.WX_CLASS = 'wxButton'
+                    obj.IS_NAMED = True
                 ret = codegen._format_classattr(obj)
                 self.assertEqual( expected, ret,
                                   '%s: Unexpected result got: "%s" expect: "%s"'%(misc.capitalize(lang), ret, expected))
@@ -832,32 +836,48 @@ class TestCodeGen(WXGladeCLITest):
         @see: L{codegen.perl_codegen.PerlCodeWriter.quote_str()}
         @see: L{codegen.py_codegen.PythonCodeWriter.quote_str()}
         """
+        # The strings to be quoted are property values, i.e. they contain real newlines and tabs.
         details = {}
-        details[('UTF-8', 'python')] = [
+        # Python: characters are escaped only if the encoding of the file does not support them
+        details[('ascii', 'python')] = [
             (None, '""'),
             ('', '""'),
 
             ('My 1st and simple ascii test!',  '_("My 1st and simple ascii test!")'),
             (b'\xe2\x99\xa5 Love this song',    '_(u"\\u2665 Love this song")'),
             (b'\xe2\x99\xa5 Love \xe2\x99\xa5', '_(u"\\u2665 Love \\u2665")'),
-            (b'\xe2\x99\xa5 Love \\n',          '_(u"\\u2665 Love \\n")'),
-            (b'Yes!\\nWe \xe2\x99\xa5 it!',     '_(u"Yes!\\nWe \\u2665 it!")'),
+            (b'\xe2\x99\xa5 Love \n',          '_(u"\\u2665 Love \\n")'),
+            (b'Yes!\nWe \xe2\x99\xa5 it!',     '_(u"Yes!\\nWe \\u2665 it!")'),
 
             (r'double quote: "',             '_("double quote: \\"")'),
-            (r'newline \n',                  '_("newline \\n")'),
-            (r'tab \t',                      '_("tab \\t")'),
+            ( 'newline \n',                  '_("newline \\n")'),
+            ( 'tab \t',                      '_("tab \\t")'),
             ( 'tailing single backslash \\', '_("tailing single backslash \\\\")'),
 
-            (r'escaped newline \\n',      r'_("escaped newline \\n")'),
-            (r'escaped tab \\t',          r'_("escaped tab \\t")'),
+            (r'escaped newline \n',      r'_("escaped newline \\n")'),
+            (r'escaped tab \t',          r'_("escaped tab \\t")'),
             (r'escaped double quote "',   r'_("escaped double quote \"")'),
 
-            (b'euro \xe2\x82\xac and newline \\n',          '_(u"euro \\u20ac and newline \\n")'),
-            (b'euro \xe2\x82\xac and tab \\t',              '_(u"euro \\u20ac and tab \\t")'),
-            (b'euro \xe2\x82\xac and quoted newline \\\\n', '_(u"euro \\u20ac and quoted newline \\\\n")'),
-            (b'euro \xe2\x82\xac and quoted tab \\\\t',     '_(u"euro \\u20ac and quoted tab \\\\t")'),
+            (b'euro \xe2\x82\xac and newline \n',          '_(u"euro \\u20ac and newline \\n")'),
+            (b'euro \xe2\x82\xac and tab \t',              '_(u"euro \\u20ac and tab \\t")'),
+            (b'euro \xe2\x82\xac and quoted newline \\n', '_(u"euro \\u20ac and quoted newline \\\\n")'),
+            (b'euro \xe2\x82\xac and quoted tab \\t',     '_(u"euro \\u20ac and quoted tab \\\\t")'),
 
             (b'rom\xc3\xa2n\xc4\x83', '_(u"rom\\u00e2n\\u0103")')
+        ]
+        details[('UTF-8', 'python')] = [
+            (None, '""'),
+            ('', '""'),
+
+            ('My 1st and simple ascii test!',   '_("My 1st and simple ascii test!")'),
+            (b'\xe2\x99\xa5 Love this song',    b'_(u"\xe2\x99\xa5 Love this song")'),
+            (b'\xe2\x99\xa5 Love \xe2\x99\xa5', b'_(u"\xe2\x99\xa5 Love \xe2\x99\xa5")'),
+            (b'Yes!\nWe \xe2\x99\xa5 it!',      b'_(u"Yes!\\nWe \xe2\x99\xa5 it!")'),
+
+            (b'euro \xe2\x82\xac and tab \t',         b'_(u"euro \xe2\x82\xac and tab \\t")'),
+            (b'euro \xe2\x82\xac and quoted tab \\t', b'_(u"euro \xe2\x82\xac and quoted tab \\\\t")'),
+
+            (b'rom\xc3\xa2n\xc4\x83', b'_(u"rom\xc3\xa2n\xc4\x83")')
         ]
         details[('UTF-8', 'perl')] = [
             (None, '""'),
@@ -867,21 +887,21 @@ class TestCodeGen(WXGladeCLITest):
             (b'\xe2\x99\xa5 Love this song',     b'_T("\N{U+2665} Love this song")'),
             (b'\xe2\x99\xa5 Love \xe2\x99\xa5',  b'_T("\N{U+2665} Love \\N{U+2665}")'),
             (b'\xe2\x99\xa5 Love \xe2\x99\xa5',  b'_T("\N{U+2665} Love \\N{U+2665}")'),
-            (b'Yes!\\nWe \xe2\x99\xa5 it!',      b'_T("Yes!\\nWe \N{U+2665} it!")'),
+            (b'Yes!\nWe \xe2\x99\xa5 it!',      b'_T("Yes!\\nWe \N{U+2665} it!")'),
 
             (r'double quote: "',             '_T("double quote: \\"")'),
-            (r'newline \n',                  '_T("newline \\n")'),
-            (r'tab \t',                      '_T("tab \\t")'),
+            ( 'newline \n',                  '_T("newline \\n")'),
+            ( 'tab \t',                      '_T("tab \\t")'),
             ( 'tailing single backslash \\', '_T("tailing single backslash \\\\")'),
 
-            (r'escaped newline \\n',      r'_T("escaped newline \\n")'),
-            (r'escaped tab \\t',          r'_T("escaped tab \\t")'),
+            (r'escaped newline \n',      r'_T("escaped newline \\n")'),
+            (r'escaped tab \t',          r'_T("escaped tab \\t")'),
             (r'escaped double quote \"',  r'_T("escaped double quote \\\"")'),
 
-            (b'euro \xe2\x82\xac and newline \\n',          b'_T("euro \N{U+20ac} and newline \\n")'),
-            (b'euro \xe2\x82\xac and tab \\t',              b'_T("euro \N{U+20ac} and tab \\t")'),
-            (b'euro \xe2\x82\xac and quoted newline \\\\n', b'_T("euro \N{U+20ac} and quoted newline \\\\n")'),
-            (b'euro \xe2\x82\xac and quoted tab \\\\t',     b'_T("euro \N{U+20ac} and quoted tab \\\\t")'),
+            (b'euro \xe2\x82\xac and newline \n',          b'_T("euro \N{U+20ac} and newline \\n")'),
+            (b'euro \xe2\x82\xac and tab \t',              b'_T("euro \N{U+20ac} and tab \\t")'),
+            (b'euro \xe2\x82\xac and quoted newline \\n', b'_T("euro \N{U+20ac} and quoted newline \\\\n")'),
+            (b'euro \xe2\x82\xac and quoted tab \\t',     b'_T("euro \N{U+20ac} and quoted tab \\\\t")'),
         ]
 
         # Lisp doesn't support unicode!
@@ -890,12 +910,12 @@ class TestCodeGen(WXGladeCLITest):
             ('', '""'),
 
             (r'double quote: "',             '(_"double quote: \\"")'),
-            (r'newline \n',                  '(_"newline \\n")'),
-            (r'tab \t',                      '(_"tab \\t")'),
+            ( 'newline \n',                  '(_"newline \\n")'),
+            ( 'tab \t',                      '(_"tab \\t")'),
             ( 'tailing single backslash \\', '(_"tailing single backslash \\\\")'),
 
-            (r'escaped newline \\n',     r'(_"escaped newline \\n")'),
-            (r'escaped tab \\t',         r'(_"escaped tab \\t")'),
+            (r'escaped newline \n',     r'(_"escaped newline \\n")'),
+            (r'escaped tab \t',         r'(_"escaped tab \\t")'),
             (r'escaped double quote "',  r'(_"escaped double quote \"")'),
         ]
         details[('UTF-8', 'C++')] = [
@@ -905,22 +925,22 @@ class TestCodeGen(WXGladeCLITest):
             ('My 1st and simple ascii test!',  '_("My 1st and simple ascii test!")'),
             (b'\xe2\x99\xa5 Love this song',    b'_("\xe2\x99\xa5 Love this song")'),
             (b'\xe2\x99\xa5 Love \xe2\x99\xa5', b'_("\xe2\x99\xa5 Love \xe2\x99\xa5")'),
-            (b'\xe2\x99\xa5 Love \\n',          b'_("\xe2\x99\xa5 Love \\n")'),
-            (b'Yes!\\nWe \xe2\x99\xa5 it!',     b'_("Yes!\\nWe \xe2\x99\xa5 it!")'),
+            (b'\xe2\x99\xa5 Love \n',          b'_("\xe2\x99\xa5 Love \\n")'),
+            (b'Yes!\nWe \xe2\x99\xa5 it!',     b'_("Yes!\\nWe \xe2\x99\xa5 it!")'),
 
             (r'double quote: "',             '_("double quote: \\"")'),
-            (r'newline \n',                  '_("newline \\n")'),
-            (r'tab \t',                      '_("tab \\t")'),
+            ( 'newline \n',                  '_("newline \\n")'),
+            ( 'tab \t',                      '_("tab \\t")'),
             ( 'tailing single backslash \\', '_("tailing single backslash \\\\")'),
 
-            (r'escaped newline \\n',      r'_("escaped newline \\n")'),
-            (r'escaped tab \\t',          r'_("escaped tab \\t")'),
+            (r'escaped newline \n',      r'_("escaped newline \\n")'),
+            (r'escaped tab \t',          r'_("escaped tab \\t")'),
             (r'escaped double quote "',   r'_("escaped double quote \"")'),
 
-            (b'euro \xe2\x82\xac and newline \\n',          b'_("euro \xe2\x82\xac and newline \\n")'),
-            (b'euro \xe2\x82\xac and tab \\t',              b'_("euro \xe2\x82\xac and tab \\t")'),
-            (b'euro \xe2\x82\xac and quoted newline \\\\n', b'_("euro \xe2\x82\xac and quoted newline \\\\n")'),
-            (b'euro \xe2\x82\xac and quoted tab \\\\t',     b'_("euro \xe2\x82\xac and quoted tab \\\\t")'),
+            (b'euro \xe2\x82\xac and newline \n',          b'_("euro \xe2\x82\xac and newline \\n")'),
+            (b'euro \xe2\x82\xac and tab \t',              b'_("euro \xe2\x82\xac and tab \\t")'),
+            (b'euro \xe2\x82\xac and quoted newline \\n', b'_("euro \xe2\x82\xac and quoted newline \\\\n")'),
+            (b'euro \xe2\x82\xac and quoted tab \\t',     b'_("euro \xe2\x82\xac and quoted tab \\\\t")'),
         ]
 
         for encoding, language in details:
@@ -928,17 +948,17 @@ class TestCodeGen(WXGladeCLITest):
             codegen.app_encoding = encoding
             codegen._use_gettext = True
             for unformatted, formatted in details[(encoding, language)]:
-                # quote_str expects a string as from an XML file/string, which is UTF8 encoded
+                # non-ASCII strings are listed as UTF8 encoded bytes
                 if isinstance(unformatted, bytes): unformatted = unformatted.decode("UTF8")
                 if isinstance(formatted,   bytes): formatted   = formatted.decode("UTF8")
                 ret = codegen.quote_str(unformatted)
                 self.assertEqual( formatted, ret, 
                                   '%s: Unexpected result got: "%s" expect: "%s"' % (language, ret, formatted) )
 
-                if language in ['python', 'perl']:
+                if language == 'perl' or encoding == 'ascii':
                     try:
                         formatted.encode('ascii')
-                    except UnicodeDecodeError:
+                    except UnicodeError:
                         self.fail( '%s: ASCII string expected for "%s"' % (language, formatted) )
 
     def test_is_supported(self):
@@ -1037,7 +1057,7 @@ class TestCodeGen(WXGladeCLITest):
         details = {}
         details['C++'] = [
             (None, 'wxNullBitmap'),
-            ('icon.xpm', 'wxBitmap(wxT("icon.xpm"), wxBITMAP_TYPE_ANY)'),
+            ('icon.xpm', 'wxBitmap("icon.xpm", wxBITMAP_TYPE_ANY)'),
             ('code:SenselessStatement', 'SenselessStatement'),
             ('empty:10,10', 'wxBitmap(10, 10)'),
             ('empty: 10, 10', 'wxBitmap(10, 10)'),
@@ -1098,6 +1118,7 @@ class TestCodeGen(WXGladeCLITest):
 
         for lang in ['C++', 'lisp', 'perl', 'python']:
             codegen = common.code_writers.get(lang)
+            codegen.preview = False
             get_bitmap_code = codegen.obj_builders['wxBitmapButton'].generate_code_bitmap
             for bitmap_file, expected in details[lang]:
                 if lang=='python' and compat.IS_PHOENIX and "wx.EmptyBitmap" in expected:
