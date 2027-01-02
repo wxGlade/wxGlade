@@ -305,6 +305,7 @@ class Application(EditRoot):
 
         # output language
         languages = sorted( common.code_writers.keys() )
+        if not config.debugging and "preview" in languages: languages.remove("preview")
         labels = [misc.capitalize(s) for s in languages]
         self.language = np.RadioProperty('python', languages, labels, columns=3)
 
