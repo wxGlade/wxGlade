@@ -1059,6 +1059,11 @@ class BaseLangCodeWriter(wcodegen.BaseCodeWriter):
         s = s.replace('@', r'\@')
         return '"%s"' % s
 
+    def _get_encoding_name(self):
+        "Return the name of the file encoding for the encoding notice; see tmpl_encoding"
+        # You may overwrite this function in the derived class
+        return self.app_encoding
+
     def save_file(self, filename, content, mainfile=False, content_only=False, language_note=True):
         """Store the content in a file.
 
@@ -1080,7 +1085,7 @@ class BaseLangCodeWriter(wcodegen.BaseCodeWriter):
 
             # add file encoding notice
             if self.tmpl_encoding and self.app_encoding:
-                tmp.append( self.tmpl_encoding % self.app_encoding )
+                tmp.append( self.tmpl_encoding % self._get_encoding_name() )
 
             if self.license_text_lines:
                 tmp.append( "\n" )

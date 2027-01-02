@@ -370,6 +370,44 @@ class TestCodeGen(WXGladeCLITest):
             codegen._use_gettext = False
             self.assertNotIn( 'bindtextdomain', codegen._get_app_template(App, TopWindow) )
 
+    def test_Ruby_encoding_name(self):
+        "Ruby does not know all of the Python aliases; with an unknown name, the file would not be loaded"
+        codegen = common.code_writers['ruby']
+        for encoding, expected in [
+            ('UTF-8',       'UTF-8'),
+            ('UTF8',        'UTF-8'),
+            ('UTF_8',       'UTF-8'),
+            ('LATIN-1',     'ISO-8859-1'),
+            ('LATIN1',      'ISO-8859-1'),
+            ('ISO-8859-1',  'ISO-8859-1'),
+            ('ISO-8859-15', 'ISO-8859-15'),
+            ('ISO8859-15',  'ISO-8859-15'),
+            ('CP1252',      'CP1252'),
+            ('WINDOWS-1252','CP1252'),
+            ('ASCII',       'ASCII'),
+            ('KOI8-R',      'KOI8-R'),
+            ('SJIS',        'SHIFT_JIS'),
+            ('EUCJP',       'EUC-JP'),
+            ('BIG5HKSCS',   'BIG5-HKSCS'),
+            ('MACROMAN',    'MACROMAN'),
+            ]:
+            codegen.app_encoding = encoding
+            self.assertEqual( codegen._get_encoding_name(), expected )
+
+        # the output for other languages must not change
+        for language in ('python', 'perl', 'XRC'):
+            codegen = common.code_writers[language]
+            codegen.app_encoding = 'UTF8'
+            self.assertEqual( codegen._get_encoding_name(), 'UTF8' )
+
+    def test_Ruby_encoding_alias(self):
+        "Generate from a project with encoding 'utf8'; the magic comment needs to be UTF-8"
+        # the project has overwrite=0, so the header of a file from a previous test run would be kept
+        filename = self._get_outputfile_path('bug167_utf8.rb')
+        if os.path.exists(filename):
+            os.remove(filename)
+        self.generate('bug167_utf8', included=['ruby'])
+
     def test_Ruby_event_binding(self):
         "Test event binding for events with and without ID and for renamed events"
         bind = common.code_writers['ruby'].generate_code_bind

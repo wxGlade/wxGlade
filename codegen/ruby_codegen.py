@@ -5,7 +5,7 @@ Ruby code generator; the generated code is for wxRuby3, see https://github.com/m
 @license: MIT (see LICENSE.txt) - THIS PROGRAM COMES WITH NO WARRANTY
 """
 
-import os, os.path, re
+import codecs, os, os.path, re
 from codegen import BaseLangCodeWriter, BaseSourceFileContent
 import wcodegen, compat
 
@@ -490,6 +490,22 @@ require_relative '%(top_win_module)s'\n\n"""
         if use_dialog_units:
             return '%s.%s(%s.convert_dialog_to_pixels(Wx::Size.new(%s)))\n' % (objname, method, objname, size[:-1])
         return '%s.%s(Wx::Size.new(%s))\n' % (objname, method, size)
+
+    def _get_encoding_name(self):
+        """Ruby would not load a file with an unknown encoding name in the magic comment.
+
+        So Python aliases like UTF8 or LATIN-1 need to be replaced. Except for the cases handled here, Ruby knows the
+        names returned by codecs.lookup, if it does support the encoding at all. Ruby ignores the case."""
+        name = codecs.lookup(self.app_encoding).name.upper()
+        if name.startswith('ISO8859-'):
+            return name.replace('ISO8859-', 'ISO-8859-')
+        if name.startswith('EUC_'):
+            return name.replace('_', '-')  # e.g. EUC-JP
+        if name.startswith('MAC-'):
+            return name.replace('-', '')  # e.g. MACROMAN
+        if name == 'BIG5HKSCS':
+            return 'BIG5-HKSCS'
+        return name
 
     def _escape(self, s):
         """Escape a string for use inside of double quotes, except for quotes and backslashes.
